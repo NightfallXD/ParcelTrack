@@ -1,0 +1,103 @@
+# ParcelTrack.http: requests you send with one click.
+# In Visual Studio, open this file and click "Send request" above a request.
+#
+# @host is the address in your browser when you press F5 (the http profile).
+@host = http://localhost:5420
+@staff_token = PASTE_STAFF_TOKEN_HERE
+@admin_token = PASTE_ADMIN_TOKEN_HERE
+
+# The starter's API is NOT locked: anyone can add, change or delete a parcel.
+
+### 1. Get all parcels - Expect 200 with delivery fees
+GET {{host}}/api/parcels
+Accept: application/json
+
+### 2. Create parcel without token - Expect 401
+POST {{host}}/api/parcels
+Content-Type: application/json
+
+{
+  "trackingCode": "PT-200201",
+  "recipient": "Damion Clarke",
+  "weightKg": 4.2,
+  "status": "Received",
+  "branchId": 5
+}
+
+### 3. Staff login - Expect 200 with token
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "staff@parceltrack.test",
+  "password": "Pass123!"
+}
+
+### 4. Staff login with wrong password - Expect 401
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "staff@parceltrack.test",
+  "password": "WrongPassword123!"
+}
+
+### 5. Create parcel with Staff token - Expect 201 Created
+POST {{host}}/api/parcels
+Authorization: Bearer {{staff_token}}
+X-Client: Branch desk
+Content-Type: application/json
+
+{
+  "trackingCode": "PT-200201",
+  "recipient": "Damion Clarke",
+  "weightKg": 4.2,
+  "status": "Received",
+  "branchId": 5
+}
+
+### 6. Invalid tracking code - Expect 400
+POST {{host}}/api/parcels
+Authorization: Bearer {{staff_token}}
+X-Client: Branch desk
+Content-Type: application/json
+
+{
+  "trackingCode": "AB-12",
+  "recipient": "Damion Clarke",
+  "weightKg": 4.2,
+  "status": "Received",
+  "branchId": 5
+}
+
+### 7. Missing X-Client header - Expect 400
+POST {{host}}/api/parcels
+Authorization: Bearer {{staff_token}}
+Content-Type: application/json
+
+{
+  "trackingCode": "PT-200202",
+  "recipient": "Nadine Walker",
+  "weightKg": 1.0,
+  "status": "Received",
+  "branchId": 1
+}
+
+### 8. Staff attempts to delete parcel 5 - Expect 403
+DELETE {{host}}/api/parcels/5
+Authorization: Bearer {{staff_token}}
+X-Client: Branch desk
+
+### 9. Admin login - Expect 200 with token
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@parceltrack.test",
+  "password": "Pass123!"
+}
+
+### 10. Admin deletes parcel 5 - Expect 204
+DELETE {{host}}/api/parcels/5
+Authorization: Bearer {{admin_token}}
+X-Client: Branch desk
